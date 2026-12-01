@@ -1,0 +1,39 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tic-Tac-Toe</title>
+<style>
+body{font-family:var(--font-sans,system-ui);color:var(--foreground,#222);margin:0;padding:8px;text-align:center}
+select,button{font:inherit;color:inherit;background:var(--card,#f4f4f5);border:1px solid var(--border,#bbb);border-radius:8px;padding:6px 12px;cursor:pointer}
+option{color:#222;background:#fff}
+#papan{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:12px auto}
+#papan button{aspect-ratio:1;font-size:48px;font-weight:700;padding:0}
+#papan button.x{color:var(--chart-1,#2563eb)}#papan button.o{color:var(--chart-2,#dc2626)}
+#papan button.menang{border:3px solid var(--success,#16a34a)}
+#status{font-size:18px;font-weight:600;margin:8px}
+</style></head><body>
+<select id="mode"><option value="sulit">Lawan komputer: sulit</option><option value="mudah">Lawan komputer: mudah</option><option value="duo">2 pemain</option></select>
+<div id="status"></div><div id="papan"></div><div id="skor"></div>
+<p><button id="ulang">Main lagi</button> <button id="nol">Reset skor</button></p>
+<script>
+const G=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $=id=>document.getElementById(id);
+let b,giliran,selesai,tunggu,skor={X:0,O:0,S:0};
+const pemenang=p=>G.find(([a,c,d])=>p[a]&&p[a]===p[c]&&p[a]===p[d]);
+const kosong=p=>p.flatMap((v,i)=>v?[]:[i]);
+function nilai(p,s){if(pemenang(p))return -(1+kosong(p).length);const k=kosong(p);if(!k.length)return 0;
+  return Math.max(...k.map(i=>{p[i]=s;const n=-nilai(p,s==='X'?'O':'X');p[i]='';return n}))}
+function langkahKomputer(p,sulit){const k=kosong(p);let pilih=k;
+  if(sulit){const n=k.map(i=>{p[i]='O';const v=-nilai(p,'X');p[i]='';return v});const m=Math.max(...n);pilih=k.filter((_,j)=>n[j]===m)}
+  return pilih[Math.floor(Math.random()*pilih.length)]}
+const sel=[...Array(9)].map((_,i)=>{const t=document.createElement('button');t.onclick=()=>klik(i);$('papan').appendChild(t);return t});
+function gambar(){const w=pemenang(b);sel.forEach((t,i)=>{t.textContent=b[i];t.className=b[i].toLowerCase()+(w&&w.includes(i)?' menang':'');t.setAttribute('aria-label','Kotak '+(i+1)+' '+(b[i]||'kosong'))});
+  const duo=$('mode').value==='duo';
+  $('status').textContent=w?(duo?'Pemain '+b[w[0]]+' menang!':b[w[0]]==='X'?'Anda menang!':'Komputer menang!'):selesai?'Seri!':duo?'Giliran '+giliran:giliran==='X'?'Giliran Anda (X)':'Komputer berpikir…';
+  $('skor').textContent='X: '+skor.X+'  |  O: '+skor.O+'  |  Seri: '+skor.S}
+function isi(i){b[i]=giliran;const w=pemenang(b);if(w||!kosong(b).length){selesai=true;skor[w?giliran:'S']++}else giliran=giliran==='X'?'O':'X';gambar()}
+function klik(i){const duo=$('mode').value==='duo';if(selesai||b[i]||(!duo&&giliran==='O'))return;isi(i);
+  if(!duo&&!selesai)tunggu=setTimeout(()=>isi(langkahKomputer(b,$('mode').value==='sulit')),350)}
+function mulai(){clearTimeout(tunggu);b=Array(9).fill('');giliran='X';selesai=false;gambar()}
+$('ulang').onclick=mulai;
+$('nol').onclick=()=>{skor={X:0,O:0,S:0};mulai()};
+$('mode').onchange=()=>$('nol').onclick();
+mulai();
+</script></body></html>
